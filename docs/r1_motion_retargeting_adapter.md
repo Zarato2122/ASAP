@@ -8,8 +8,9 @@ dexterous hands. It does not add training, delta-action, or real-robot code.
 
 The adapter uses all 26 articulated joints of the R1 EDU without dexterous
 hands: 12 leg joints, 2 waist joints, 5 joints per arm, and head pitch/yaw.
-The first 24 joints retain Unitree's R1 MJLab policy order; the two head joints
-from the official R1 URDF are appended to the ASAP action vector.
+The joint and body order matches the official R1 EDU URDF as imported by Isaac
+Gym so the same motion PKL can drive both retargeting and training without an
+implicit permutation.
 
 ## Added files
 
@@ -56,19 +57,19 @@ files, videos, and logs are intentionally not included.
 
 ### Joint and body order
 
-The order follows Unitree's official R1 MJLab and deployment configuration:
+The order follows Unitree's official R1 EDU URDF traversal in Isaac Gym:
 
 1. left leg: 6 joints;
 2. right leg: 6 joints;
 3. waist roll and waist yaw;
-4. left arm: shoulder pitch/roll/yaw, elbow, wrist roll;
-5. right arm: shoulder pitch/roll/yaw, elbow, wrist roll;
-6. head pitch and head yaw.
+4. head pitch and head yaw;
+5. left arm: shoulder pitch/roll/yaw, elbow, wrist roll;
+6. right arm: shoulder pitch/roll/yaw, elbow, wrist roll.
 
-The first 24 entries match the official MJLab policy/deployment order. ASAP
-uses a contiguous vector with head pitch/yaw appended as entries 24 and 25.
-Real-robot deployment must map those two entries to Unitree DDS motor indices
-29 and 30 instead of assuming the action-vector index is the DDS index.
+Head pitch/yaw are action-vector entries 14 and 15 in this simulator-aligned
+order. Real-robot deployment must map all actions by joint name; in particular,
+the two head entries map to Unitree DDS motor indices 29 and 30 rather than to
+their policy-vector indices.
 
 ### Limits and control parameters
 
@@ -130,7 +131,7 @@ uses the same base convention.
 | Hand extension parent | elbow | wrist-roll link |
 | Hand extension offset | 0.25 m | 0.10 m |
 | Initial root height | 0.80 m | 0.76 m |
-| Torso correspondence | not included | `torso_link -> Torso` |
+| Torso correspondence | not included | `waist_yaw_link -> Torso` |
 | PD values | G1-specific | official R1 MJLab groups |
 
 ## Validation completed
@@ -140,6 +141,9 @@ The following checks pass:
 - XML syntax validation with `xmllint`.
 - Hydra composition with `+robot=r1/r1`.
 - Exact YAML/XML order agreement for 27 bodies and 26 joints.
+- YAML/XML joint and body names match the official R1 URDF order returned by
+  Isaac Gym, including `pelvis_link`, `waist_yaw_link`, and head at indices
+  14/15.
 - 26 motor names and target joints match the configured joint order.
 - Position limits in YAML match the MJCF joint ranges.
 - Unrelated MJLab defaults, collision geometry, sites, and sensors remain
