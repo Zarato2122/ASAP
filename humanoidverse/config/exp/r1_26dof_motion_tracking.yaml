@@ -1,0 +1,38 @@
+# @package _global_
+
+# Unitree R1 EDU 26-DoF phase-based motion-tracking preset.
+#
+# The motion path defaults to robot.motion.motion_file from r1/r1.yaml. Override
+# it on the command line with a retargeted R1 PKL when training a specific clip.
+defaults:
+  - /simulator: isaacgym
+  - /algo: ppo
+  - /env: motion_tracking
+  - /domain_rand: NO_domain_rand
+  - /rewards: motion_tracking/reward_motion_tracking_dm_2real
+  - /robot: r1/r1
+  - /terrain: terrain_locomotion_plane
+  - /obs: motion_tracking/deepmimic_a2c_nolinvel_LARGEnoise_history
+  - _self_
+
+project_name: R1MotionTracking
+experiment_name: R1_26DoF_MotionTracking
+num_envs: 4096
+
+rewards:
+  reward_penalty_curriculum: True
+  reward_penalty_degree: 0.00001
+
+env:
+  config:
+    resample_motion_when_training: False
+    termination:
+      terminate_when_motion_far: True
+    termination_curriculum:
+      terminate_when_motion_far_curriculum: True
+      terminate_when_motion_far_threshold_min: 0.3
+      terminate_when_motion_far_curriculum_degree: 0.000025
+
+robot:
+  asset:
+    self_collisions: 0

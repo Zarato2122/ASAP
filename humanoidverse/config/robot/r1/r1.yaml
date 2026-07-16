@@ -30,13 +30,12 @@ robot:
   foot_name: "ankle_roll_link"
   knee_name: "knee_link"
   has_torso: True
-  torso_name: "torso_link"
+  torso_name: "waist_yaw_link"
   has_upper_body_dof: True
 
-  # The first 24 joints follow Unitree's R1 MJLab policy order. The two
-  # articulated head joints from the official R1 EDU URDF are appended so ASAP
-  # can use a contiguous 26-DoF action vector; real deployment must remap them
-  # to Unitree DDS motor indices 29 and 30.
+  # Order follows the official R1 EDU URDF as imported by Isaac Gym: legs,
+  # waist, head, left arm, right arm. Real deployment must map these names to
+  # Unitree's non-contiguous DDS motor indices rather than using vector indices.
   dof_names:
     - left_hip_pitch_joint
     - left_hip_roll_joint
@@ -52,6 +51,8 @@ robot:
     - right_ankle_roll_joint
     - waist_roll_joint
     - waist_yaw_joint
+    - head_pitch_joint
+    - head_yaw_joint
     - left_shoulder_pitch_joint
     - left_shoulder_roll_joint
     - left_shoulder_yaw_joint
@@ -62,10 +63,10 @@ robot:
     - right_shoulder_yaw_joint
     - right_elbow_joint
     - right_wrist_roll_joint
-    - head_pitch_joint
-    - head_yaw_joint
 
   upper_dof_names:
+    - head_pitch_joint
+    - head_yaw_joint
     - left_shoulder_pitch_joint
     - left_shoulder_roll_joint
     - left_shoulder_yaw_joint
@@ -76,8 +77,6 @@ robot:
     - right_shoulder_yaw_joint
     - right_elbow_joint
     - right_wrist_roll_joint
-    - head_pitch_joint
-    - head_yaw_joint
   upper_left_arm_dof_names:
     - left_shoulder_pitch_joint
     - left_shoulder_roll_joint
@@ -112,30 +111,30 @@ robot:
     [-2.932153143, -1.047197551, -2.7402, -0.174532925, -0.87266, -0.2618,
      -2.932153143, -1.745329252, -2.7402, -0.17453, -0.87266, -0.261799388,
      -0.5236, -2.618,
+     -0.62832, -2.0071,
      -3.1416, -0.22689, -1.9199, -0.97564, -1.9199,
-     -3.1416, -2.47849, -1.9199, -0.97564, -1.9199,
-     -0.62832, -2.0071]
+     -3.1416, -2.47849, -1.9199, -0.97564, -1.9199]
   dof_pos_upper_limit_list:
     [2.548180708, 1.745329252, 2.7402, 2.42600766, 0.57596, 0.2618,
      2.548180708, 1.047197551, 2.7402, 2.42600766, 0.57596, 0.261799388,
      0.5236, 2.618,
+     0.62832, 2.0071,
      2.0944, 2.4784, 1.9199, 2.1852, 1.9199,
-     2.0944, 0.2268, 1.9199, 2.1852, 1.9199,
-     0.62832, 2.0071]
+     2.0944, 0.2268, 1.9199, 2.1852, 1.9199]
   dof_vel_limit_list:
     [18.8, 18.8, 18.8, 18.8, 30.0, 30.0,
      18.8, 18.8, 18.8, 18.8, 30.0, 30.0,
      18.8, 18.8,
+     33.4, 33.4,
      18.8, 18.8, 33.4, 33.4, 33.4,
-     18.8, 18.8, 33.4, 33.4, 33.4,
-     33.4, 33.4]
+     18.8, 18.8, 33.4, 33.4, 33.4]
   dof_effort_limit_list:
     [60.0, 60.0, 60.0, 60.0, 50.0, 50.0,
      60.0, 60.0, 60.0, 60.0, 50.0, 50.0,
      60.0, 60.0,
+     33.0, 33.0,
      60.0, 60.0, 33.0, 33.0, 33.0,
-     60.0, 60.0, 33.0, 33.0, 33.0,
-     33.0, 33.0]
+     60.0, 60.0, 33.0, 33.0, 33.0]
 
   # MJLab uses armature=0.01 and the source MJCF uses frictionloss=0.2.
   dof_armature_list:
@@ -154,7 +153,7 @@ robot:
      0.2, 0.2]
 
   body_names:
-    - pelvis
+    - pelvis_link
     - left_hip_pitch_link
     - left_hip_roll_link
     - left_hip_yaw_link
@@ -168,7 +167,9 @@ robot:
     - right_ankle_pitch_link
     - right_ankle_roll_link
     - waist_roll_link
-    - torso_link
+    - waist_yaw_link
+    - head_pitch_link
+    - head_yaw_link
     - left_shoulder_pitch_link
     - left_shoulder_roll_link
     - left_shoulder_yaw_link
@@ -179,8 +180,6 @@ robot:
     - right_shoulder_yaw_link
     - right_elbow_link
     - right_wrist_roll_link
-    - head_pitch_link
-    - head_yaw_link
 
   terminate_after_contacts_on: ["pelvis", "shoulder", "hip"]
   penalize_contacts_on: ["pelvis", "shoulder", "hip"]
@@ -205,6 +204,8 @@ robot:
       right_ankle_roll_joint: 0.0
       waist_roll_joint: 0.0
       waist_yaw_joint: 0.0
+      head_pitch_joint: 0.0
+      head_yaw_joint: 0.0
       left_shoulder_pitch_joint: 0.35
       left_shoulder_roll_joint: 0.18
       left_shoulder_yaw_joint: 0.0
@@ -215,11 +216,9 @@ robot:
       right_shoulder_yaw_joint: 0.0
       right_elbow_joint: 0.87
       right_wrist_roll_joint: 0.0
-      head_pitch_joint: 0.0
-      head_yaw_joint: 0.0
 
   randomize_link_body_names:
-    [pelvis, left_hip_pitch_link, left_hip_roll_link, left_hip_yaw_link, left_knee_link,
+    [pelvis_link, left_hip_pitch_link, left_hip_roll_link, left_hip_yaw_link, left_knee_link,
      right_hip_pitch_link, right_hip_roll_link, right_hip_yaw_link, right_knee_link]
 
   control:
@@ -319,10 +318,10 @@ robot:
     limb_weight_group:
       - [left_hip_pitch_link, left_hip_roll_link, left_hip_yaw_link, left_knee_link, left_ankle_pitch_link, left_ankle_roll_link]
       - [right_hip_pitch_link, right_hip_roll_link, right_hip_yaw_link, right_knee_link, right_ankle_pitch_link, right_ankle_roll_link]
-      - [pelvis, waist_roll_link, torso_link]
+      - [pelvis_link, waist_roll_link, waist_yaw_link]
+      - [head_pitch_link, head_yaw_link]
       - [left_shoulder_pitch_link, left_shoulder_roll_link, left_shoulder_yaw_link, left_elbow_link, left_wrist_roll_link]
       - [right_shoulder_pitch_link, right_shoulder_roll_link, right_shoulder_yaw_link, right_elbow_link, right_wrist_roll_link]
-      - [head_pitch_link, head_yaw_link]
 
     # Humanoid_Batch expects body names here rather than actuator names.
     dof_names: ${robot.body_names}
@@ -350,32 +349,32 @@ robot:
 
     motion_tracking_link: [left_hand_link, right_hand_link, head_link]
     lower_body_link:
-      [pelvis,
+      [pelvis_link,
        left_hip_pitch_link, left_hip_roll_link, left_hip_yaw_link, left_knee_link, left_ankle_pitch_link, left_ankle_roll_link,
        right_hip_pitch_link, right_hip_roll_link, right_hip_yaw_link, right_knee_link, right_ankle_pitch_link, right_ankle_roll_link,
-       waist_roll_link, torso_link]
+       waist_roll_link, waist_yaw_link]
     upper_body_link:
-      [left_shoulder_pitch_link, left_shoulder_roll_link, left_shoulder_yaw_link, left_elbow_link, left_wrist_roll_link,
+      [head_pitch_link, head_yaw_link,
+       left_shoulder_pitch_link, left_shoulder_roll_link, left_shoulder_yaw_link, left_elbow_link, left_wrist_roll_link,
        right_shoulder_pitch_link, right_shoulder_roll_link, right_shoulder_yaw_link, right_elbow_link, right_wrist_roll_link,
-       head_pitch_link, head_yaw_link,
        left_hand_link, right_hand_link, head_link]
 
-    pelvis_link: pelvis
-    base_link: torso_link
+    pelvis_link: pelvis_link
+    base_link: waist_yaw_link
     hips_link:
       [left_hip_pitch_link, left_hip_roll_link, left_hip_yaw_link,
        right_hip_pitch_link, right_hip_roll_link, right_hip_yaw_link]
 
     # Robot body/extended-point to SMPL keypoint correspondences.
     joint_matches:
-      - [pelvis, Pelvis]
+      - [pelvis_link, Pelvis]
       - [left_hip_pitch_link, L_Hip]
       - [left_knee_link, L_Knee]
       - [left_ankle_roll_link, L_Ankle]
       - [right_hip_pitch_link, R_Hip]
       - [right_knee_link, R_Knee]
       - [right_ankle_roll_link, R_Ankle]
-      - [torso_link, Torso]
+      - [waist_yaw_link, Torso]
       - [left_shoulder_roll_link, L_Shoulder]
       - [left_elbow_link, L_Elbow]
       - [left_hand_link, L_Hand]
