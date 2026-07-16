@@ -6,22 +6,24 @@ This stage adds the robot-side configuration needed for the existing ASAP
 HumanoidVerse motion-retargeting pipeline to recognize a Unitree R1 EDU without
 dexterous hands. It does not add training, delta-action, or real-robot code.
 
-The adapter uses the 24 policy joints published by Unitree for R1 locomotion:
-12 leg joints, 2 waist joints, and 5 joints per arm. The physical head remains
-part of the fixed torso geometry and is represented by a synthetic tracking
-point rather than policy actions.
+The adapter uses all 26 articulated joints of the R1 EDU without dexterous
+hands: 12 leg joints, 2 waist joints, 5 joints per arm, and head pitch/yaw.
+The first 24 joints retain Unitree's R1 MJLab policy order; the two head joints
+from the official R1 URDF are appended to the ASAP action vector.
 
 ## Added files
 
 - `humanoidverse/config/robot/r1/r1.yaml`
-  - Defines the 24-DoF joint order, 25-body order, joint limits, default pose,
+  - Defines the 26-DoF joint order, 27-body order, joint limits, default pose,
     PD parameters, action/observation dimensions, asset paths, three extended
     tracking points, and SMPL correspondences.
 - `humanoidverse/data/robots/r1/r1_fitmotionONLY.xml`
   - Preserves the official Unitree MJLab R1 links, joints, meshes, inertias,
-    collision geoms, limits, sites, and sensors.
-  - Adds the 24 explicit motor actuators required by
-    `Humanoid_Batch` in ASAP.
+    collision geoms, limits, sites, and sensors for the 24-DoF base model.
+  - Restores the articulated head-pitch/head-yaw chain from the official R1
+    URDF and replaces the MJLab torso inertia that had the fixed head merged
+    into it.
+  - Adds the 26 explicit motor actuators required by `Humanoid_Batch` in ASAP.
   - Removes two upstream contact exclusions that referenced wrist-pitch bodies
     absent from the 24-DoF model.
 
@@ -38,16 +40,19 @@ files, videos, and logs are intentionally not included.
   - `src/assets/robots/unitree_r1/xmls/assets/`
   - `src/assets/robots/unitree_r1/r1_constants.py`
   - `deploy/robots/r1/config/policy/velocity/v0/params/deploy.yaml`
+- `unitreerobotics/unitree_sdk2@21d0a3b2`
+  - `example/r1/low_level/r1_ankle_swing_example.cpp`
+  - Used for the head PD gains and DDS motor indices.
 
 ## Main configuration fields
 
 ### Robot dimensions
 
-- `num_bodies: 25`: bodies in the clean Unitree MJLab R1 tree.
-- `dof_obs_size: 24`: number of policy-visible joint positions/velocities.
-- `actions_dim: 24`: number of position targets emitted by a future policy.
+- `num_bodies: 27`: R1 bodies after restoring the two articulated head links.
+- `dof_obs_size: 26`: number of policy-visible joint positions/velocities.
+- `actions_dim: 26`: number of position targets emitted by a future policy.
 - `lower_body_actions_dim: 14`: legs plus waist roll/yaw.
-- `upper_body_actions_dim: 10`: five joints per arm.
+- `upper_body_actions_dim: 12`: five joints per arm plus head pitch/yaw.
 
 ### Joint and body order
 
@@ -57,10 +62,13 @@ The order follows Unitree's official R1 MJLab and deployment configuration:
 2. right leg: 6 joints;
 3. waist roll and waist yaw;
 4. left arm: shoulder pitch/roll/yaw, elbow, wrist roll;
-5. right arm: shoulder pitch/roll/yaw, elbow, wrist roll.
+5. right arm: shoulder pitch/roll/yaw, elbow, wrist roll;
+6. head pitch and head yaw.
 
-The two head joints from the full 26-DoF URDF are intentionally excluded from
-the motion-retargeting action space.
+The first 24 entries match the official MJLab policy/deployment order. ASAP
+uses a contiguous vector with head pitch/yaw appended as entries 24 and 25.
+Real-robot deployment must map those two entries to Unitree DDS motor indices
+29 and 30 instead of assuming the action-vector index is the DDS index.
 
 ### Limits and control parameters
 
@@ -73,6 +81,8 @@ the motion-retargeting action space.
   - waist: `100/2`;
   - shoulder pitch/roll: `40/2`;
   - shoulder yaw, elbow, wrist roll: `20/1`.
+  - head pitch: `50/2`, from the official SDK2 R1 low-level example;
+  - head yaw: `10/0.1`, from the same example.
 - `action_scale: 0.25` matches Unitree's published R1 deployment YAML. If
   policy training is added later, training and deployment must use the same
   action scaling convention.
@@ -82,8 +92,8 @@ the motion-retargeting action space.
 - `robot.asset.urdf_file: r1/R1.urdf`
   - Expected location for Unitree's official 26-DoF source URDF.
   - It is not accessed by `fit_smpl_shape.py` or `fit_smpl_motion.py`.
-  - A future Isaac Gym training adapter will need a policy-consistent 24-DoF
-    URDF or explicit handling of the two fixed head joints.
+  - Future training and deployment adapters must retain all 26 joints and the
+    same action order used by this configuration.
 - `robot.motion.asset.assetFileName: r1_fitmotionONLY.xml`
   - Model used by the current shape-fitting and motion-fitting scripts.
 - `robot.motion.asset.assetRoot: humanoidverse/data/robots/r1/`
@@ -97,7 +107,9 @@ the hard-coded three-point tracking path do not require core-code changes:
 
 - `left_hand_link`: 0.1 m beyond `left_wrist_roll_link`;
 - `right_hand_link`: 0.1 m beyond `right_wrist_roll_link`;
-- `head_link`: official fixed-head center relative to `torso_link`.
+- `head_link`: official `head_yaw_link` center of mass, expressed relative to
+  `head_yaw_link`. The nonzero offset makes head yaw observable to the
+  position-based motion-fitting loss.
 
 ### SMPL correspondence
 
@@ -110,11 +122,11 @@ uses the same base convention.
 
 | Item | ASAP G1 | R1 adapter |
 |---|---:|---:|
-| Policy actions | 23 | 24 |
-| Rigid bodies | 24 | 25 |
+| Policy actions | 23 | 26 |
+| Rigid bodies | 24 | 27 |
 | Waist joints | yaw/roll/pitch | roll/yaw |
 | Arm joints per side | 4 | 5, adding wrist roll |
-| Head | synthetic point | fixed official geometry plus synthetic point |
+| Head | synthetic point | 2 articulated joints plus synthetic point |
 | Hand extension parent | elbow | wrist-roll link |
 | Hand extension offset | 0.25 m | 0.10 m |
 | Initial root height | 0.80 m | 0.76 m |
@@ -127,15 +139,16 @@ The following checks pass:
 
 - XML syntax validation with `xmllint`.
 - Hydra composition with `+robot=r1/r1`.
-- Exact YAML/XML order agreement for 25 bodies and 24 joints.
-- 24 motor names and target joints match the configured joint order.
+- Exact YAML/XML order agreement for 27 bodies and 26 joints.
+- 26 motor names and target joints match the configured joint order.
 - Position limits in YAML match the MJCF joint ranges.
-- Official `default`, `asset`, `worldbody`, and `sensor` XML sections remain
-  structurally identical to the pinned MJLab source.
+- Unrelated MJLab defaults, collision geometry, sites, and sensors remain
+  unchanged; the torso/head subtree is intentionally replaced by the
+  articulated URDF head chain.
 - MuJoCo compilation with official STL assets:
-  - `nq=31`, `nv=30`, `nu=24`, `nbody=26` including world, `njnt=25`.
+  - `nq=33`, `nv=32`, `nu=26`, `nbody=28` including world, `njnt=27`.
 - `Humanoid_Batch` zero-pose FK with official STL assets:
-  - 24 DoFs, 25 robot bodies, 28 bodies after three extensions.
+  - 26 DoFs, 27 robot bodies, 30 bodies after three extensions.
 
 Validation-only official meshes were staged under:
 
@@ -163,7 +176,7 @@ They are not part of the Git working tree or commit.
    humanoidverse/data/smpl/SMPL_FEMALE.pkl
    ```
 
-4. Confirm all 24 motor names, XML body order, and three extended-point parents
+4. Confirm all 26 motor names, XML body order, and three extended-point parents
    still pass the structural validation if an official upstream asset is
    updated.
 5. Run shape fitting with visualization first and inspect pelvis, shoulders,
