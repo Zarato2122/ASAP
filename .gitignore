@@ -50,6 +50,9 @@ sim2real/models/*.onnx
 sim2real/models/dec_loco/*.onnx
 
 humanoidverse/data/smpl
+humanoidverse/data/robots/r1/R1.urdf
+humanoidverse/data/robots/r1/assets
+humanoidverse/data/robots/r1/meshes
 data/shape
 data/motions
 humanoidverse/data/Recorded/
@@ -58,4 +61,3 @@ AMASS/*
 
 *.sh
 *.txt
-
