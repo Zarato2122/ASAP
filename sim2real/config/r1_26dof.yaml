@@ -1,0 +1,140 @@
+ROBOT_TYPE: r1_26dof
+
+# DDS is deliberately disabled unless the deployment entry point receives
+# --enable-real and an explicit network interface.
+DDS:
+  DOMAIN_ID: 0
+  INTERFACE: null
+  MOTOR_CAPACITY: 35
+  WRITE_DT: 0.002
+  MODE_PR: 0
+  MOTOR_MODE: 1
+
+JOINT_NAMES:
+  - left_hip_pitch_joint
+  - left_hip_roll_joint
+  - left_hip_yaw_joint
+  - left_knee_joint
+  - left_ankle_pitch_joint
+  - left_ankle_roll_joint
+  - right_hip_pitch_joint
+  - right_hip_roll_joint
+  - right_hip_yaw_joint
+  - right_knee_joint
+  - right_ankle_pitch_joint
+  - right_ankle_roll_joint
+  - waist_roll_joint
+  - waist_yaw_joint
+  - head_pitch_joint
+  - head_yaw_joint
+  - left_shoulder_pitch_joint
+  - left_shoulder_roll_joint
+  - left_shoulder_yaw_joint
+  - left_elbow_joint
+  - left_wrist_roll_joint
+  - right_shoulder_pitch_joint
+  - right_shoulder_roll_joint
+  - right_shoulder_yaw_joint
+  - right_elbow_joint
+  - right_wrist_roll_joint
+
+# ASAP policy order -> Unitree HG LowCmd/LowState motor slot.
+POLICY_TO_DDS:
+  [0, 1, 2, 3, 4, 5,
+   6, 7, 8, 9, 10, 11,
+   12, 13,
+   29, 30,
+   15, 16, 17, 18, 19,
+   22, 23, 24, 25, 26]
+
+DEFAULT_DOF_ANGLES:
+  [-0.1, 0.0, 0.0, 0.3, -0.2, 0.0,
+   -0.1, 0.0, 0.0, 0.3, -0.2, 0.0,
+   0.0, 0.0,
+   0.0, 0.0,
+   0.35, 0.18, 0.0, 0.87, 0.0,
+   0.35, -0.18, 0.0, 0.87, 0.0]
+
+JOINT_KP:
+  [100.0, 100.0, 100.0, 100.0, 40.0, 40.0,
+   100.0, 100.0, 100.0, 100.0, 40.0, 40.0,
+   100.0, 100.0,
+   50.0, 10.0,
+   40.0, 40.0, 20.0, 20.0, 20.0,
+   40.0, 40.0, 20.0, 20.0, 20.0]
+
+JOINT_KD:
+  [2.0, 2.0, 2.0, 2.0, 2.0, 2.0,
+   2.0, 2.0, 2.0, 2.0, 2.0, 2.0,
+   2.0, 2.0,
+   2.0, 0.1,
+   2.0, 2.0, 1.0, 1.0, 1.0,
+   2.0, 2.0, 1.0, 1.0, 1.0]
+
+# Passive keeps controlled motors enabled with zero Kp and damping only.
+PASSIVE_KD:
+  [2.0, 2.0, 2.0, 2.0, 2.0, 2.0,
+   2.0, 2.0, 2.0, 2.0, 2.0, 2.0,
+   2.0, 2.0,
+   2.0, 0.1,
+   2.0, 2.0, 1.0, 1.0, 1.0,
+   2.0, 2.0, 1.0, 1.0, 1.0]
+
+POSITION_LOWER_LIMITS:
+  [-2.932153143, -1.047197551, -2.7402, -0.174532925, -0.87266, -0.2618,
+   -2.932153143, -1.745329252, -2.7402, -0.17453, -0.87266, -0.261799388,
+   -0.5236, -2.618,
+   -0.62832, -2.0071,
+   -3.1416, -0.22689, -1.9199, -0.97564, -1.9199,
+   -3.1416, -2.47849, -1.9199, -0.97564, -1.9199]
+
+POSITION_UPPER_LIMITS:
+  [2.548180708, 1.745329252, 2.7402, 2.42600766, 0.57596, 0.2618,
+   2.548180708, 1.047197551, 2.7402, 2.42600766, 0.57596, 0.261799388,
+   0.5236, 2.618,
+   0.62832, 2.0071,
+   2.0944, 2.4784, 1.9199, 2.1852, 1.9199,
+   2.0944, 0.2268, 1.9199, 2.1852, 1.9199]
+
+VELOCITY_LIMITS:
+  [18.8, 18.8, 18.8, 18.8, 30.0, 30.0,
+   18.8, 18.8, 18.8, 18.8, 30.0, 30.0,
+   18.8, 18.8,
+   33.4, 33.4,
+   18.8, 18.8, 33.4, 33.4, 33.4,
+   18.8, 18.8, 33.4, 33.4, 33.4]
+
+EFFORT_LIMITS:
+  [60.0, 60.0, 60.0, 60.0, 50.0, 50.0,
+   60.0, 60.0, 60.0, 60.0, 50.0, 50.0,
+   60.0, 60.0,
+   33.0, 33.0,
+   60.0, 60.0, 33.0, 33.0, 33.0,
+   60.0, 60.0, 33.0, 33.0, 33.0]
+
+POLICY:
+  OBSERVATION_DIM: 425
+  ACTION_DIM: 26
+  ACTION_SCALE: 0.25
+  ACTION_CLIP: 100.0
+  DT: 0.02
+  HISTORY_LENGTH: 4
+  MOTION_LENGTH_S: null
+
+OBS_SCALES:
+  base_ang_vel: 0.25
+  dof_pos: 1.0
+  dof_vel: 0.05
+  actions: 1.0
+  projected_gravity: 1.0
+  ref_motion_phase: 1.0
+
+SAFETY:
+  STATE_TIMEOUT_S: 0.05
+  TARGET_TIMEOUT_S: 0.10
+  FIX_STAND_DURATION_S: 3.0
+  MAX_TARGET_STEP_RAD: 0.10
+  MAX_PROJECTED_GRAVITY_XY: 0.75
+  POSITION_LIMIT_MARGIN_RAD: 0.05
+  VELOCITY_LIMIT_SCALE: 1.0
+  MAX_RELEASE_MODE_ATTEMPTS: 10
