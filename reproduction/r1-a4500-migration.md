@@ -94,6 +94,12 @@ source-host editable paths for audit purposes.
 4. Rerun only `video_walk_level1_filter_amass.npz` with the single-motion
    selector and verify the output PKL before starting a real training run.
 
+After the environment checks pass, continue with the ordered retargeting,
+visual QA, smoke-test, and single-motion training procedure in
+[`r1-a4500-next-session.md`](r1-a4500-next-session.md). That handoff also
+defines the current simulation objective and the acceptance gates before any
+multi-motion or real-robot work begins.
+
 ## Current Git state
 
 - R1 adapter PR: <https://github.com/Zarato2122/ASAP/pull/1>
