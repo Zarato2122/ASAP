@@ -1,5 +1,5 @@
 import glob
-import os
+from pathlib import Path
 from scipy.spatial.transform import Rotation as sRot
 import numpy as np
 import torch
@@ -26,6 +26,29 @@ from rich.progress import track
 from rich.progress import Progress
 from termcolor import colored
 from loguru import logger
+
+
+def get_motion_inputs(cfg):
+    """Resolve either one requested motion or the upstream default motion set."""
+    input_motion_file = cfg.get("input_motion_file")
+    if input_motion_file:
+        motion_paths = [Path(input_motion_file)]
+    else:
+        motion_paths = [Path(path) for path in glob.glob(
+            "./humanoidverse/data/motions/raw_tairantestbed_smpl/*.npz",
+            recursive=True,
+        )]
+
+    missing_paths = [str(path) for path in motion_paths if not path.is_file()]
+    if missing_paths:
+        raise FileNotFoundError(f"Motion files not found: {missing_paths}")
+
+    motion_paths = sorted(motion_paths)
+    key_name_to_pkls = {
+        "0-" + "_".join(path.with_suffix("").parts[-3:]): str(path)
+        for path in motion_paths
+    }
+    return list(key_name_to_pkls), key_name_to_pkls
 
 
 def load_amass_data(data_path):
@@ -169,10 +192,12 @@ def process_motion(key_names, key_name_to_pkls, cfg):
 
 @hydra.main(version_base=None, config_path="../../humanoidverse/config", config_name="base")
 def main(cfg : DictConfig) -> None:
-    all_pkls = glob.glob("./humanoidverse/data/motions/raw_tairantestbed_smpl/*.npz", recursive=True)
-    hardcode_motion_name_idx = 3
-    key_name_to_pkls = {"0-" + "_".join(data_path.split("/")[hardcode_motion_name_idx:]).replace(".npz", ""): data_path for data_path in all_pkls}
-    key_names = ["0-" + "_".join(data_path.split("/")[hardcode_motion_name_idx:]).replace(".npz", "") for data_path in all_pkls]
+    key_names, key_name_to_pkls = get_motion_inputs(cfg)
+    logger.info(f"Selected {len(key_names)} motion file(s): {key_names}")
+    output_dir = Path(cfg.get(
+        "output_motion_dir",
+        f"humanoidverse/data/motions/{cfg.robot.motion.humanoid_type}/TairanTestbed/singles",
+    ))
 
     # Process each motion individually
     for key_name in key_names:
@@ -182,8 +207,8 @@ def main(cfg : DictConfig) -> None:
         current_data = process_motion(current_key_names, key_name_to_pkls, cfg)
         
         if len(current_data) > 0:  # Only save if processing was successful
-            os.makedirs(f"humanoidverse/data/motions/{cfg.robot.motion.humanoid_type}/TairanTestbed/singles", exist_ok=True)
-            dumped_file = f"humanoidverse/data/motions/{cfg.robot.motion.humanoid_type}/TairanTestbed/singles/{key_name}.pkl"
+            output_dir.mkdir(parents=True, exist_ok=True)
+            dumped_file = output_dir / f"{key_name}.pkl"
             logger.info(colored(f"Dumping to {dumped_file}", "green"))
             joblib.dump(current_data, dumped_file)
 
